@@ -1,10 +1,11 @@
 import axios from "axios";
 import useAuthStore from "../store/AuthStore";
 
-const BASE_URL = import.meta.env.PROD
-  ? "https://finance-tracker-fullstack-2.onrender.com/api"
-  : "http://localhost:4000/api";
-
+const BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.PROD
+    ? "https://finance-tracker-fullstack-2.onrender.com/api"
+    : "http://localhost:4000/api");
   
 const api = axios.create({
   baseURL: BASE_URL,
