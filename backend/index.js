@@ -27,11 +27,10 @@ const allowedOrigins = [
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, curl, or server-to-server)
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-      return callback(null, true); // Or pass origin through for flexibility
+      return callback(null, true);
     },
     credentials: true,
   }),
@@ -45,12 +44,6 @@ if (process.env.NODE_ENV === "development") {
 
 app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
-// API routes
-app.use("/api/auth", authRoutes);
-app.use("/api/transactions", transactionsRoutes);
-app.use("/api/upload", uploadRoutes);
-app.use("/api/admin", adminRoutes);
-
 // Base route test
 app.get("/", (req, res) => {
   res.send("API is running... 😊");
@@ -60,29 +53,44 @@ app.get("/api", (req, res) => {
   res.send("API is running... 😊");
 });
 
-// 404 handler
+// API routes
+app.use("/api/auth", authRoutes);
+app.use("/api/transactions", transactionsRoutes);
+app.use("/api/upload", uploadRoutes);
+app.use("/api/admin", adminRoutes);
+
+// 404 handler (MUST be after API routes)
 app.use((req, res, next) => {
   const error = new Error("Route Not Found");
   error.statusCode = 404;
   next(error);
 });
 
-// Error handler
+// Error handler (MUST be the last middleware before starting server)
 app.use(errorHandler);
 
-// Database Connection Fix: Falls back gracefully if using single MONGO_URI variable
+// Database Connection Logic
 const MONGO_URI =
-  process.env.MONGO_URI_PROD ||
   process.env.MONGO_URI ||
+  process.env.MONGO_URI_PROD ||
   process.env.MONGO_URI_DEV;
+
+if (!MONGO_URI) {
+  console.error(
+    "❌ CRITICAL ERROR: No MongoDB URI found in environment variables!",
+  );
+} else {
+  // Log first 15 chars to verify variable is loaded without leaking password
+  console.log(`📡 Connecting to MongoDB: ${MONGO_URI.substring(0, 15)}...`);
+}
 
 mongoose
   .connect(MONGO_URI)
-  .then(() => console.log("MongoDB connected successfully"))
-  .catch((err) => console.error("MongoDB connection error:", err));
+  .then(() => console.log("✅ MongoDB connected successfully"))
+  .catch((err) => console.error("❌ MongoDB connection error:", err.message));
 
 const PORT = process.env.PORT || 4000;
 
 app.listen(PORT, () => {
-  console.log(`Server listening on port ${PORT}`);
+  console.log(`🚀 Server listening on port ${PORT}`);
 });
